@@ -11,8 +11,11 @@ Driver authors:
 License: LGPL-2.1-or-later, as libfprint.
 
 Reference hardware report:
-  fidel - ASUS VivoBook S5602ZA (S5602ZA), Debian 12, kernel 6.1.0-54-amd64
-  Enrollment 20/20, live verify 6/10, different finger 0/5 accepted.
+  fidel - ASUS VivoBook S5602ZA (S5602ZA), Debian 12,
+  kernel 6.1.0-58-amd64 (driver measurements on 6.1.0-54)
+  Enrollment 20/20, live verify 7/8 after careful re-enrollment (8/10 offline
+  frames), different finger 0/5 accepted. SDDM login and Plasma 5.27
+  lock-screen unlock verified.
   Tested with libfprint 1.94.100 from branch ft9366 (commit 06cda87).
 
 Related upstream discussion:
