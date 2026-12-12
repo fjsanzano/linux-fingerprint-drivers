@@ -1,6 +1,6 @@
 # FocalTech FT9366 (USB 2808:a658)
 
-**Status: Partial - open community driver; enroll completes (20/20), live verify matched 7/8 scored attempts after a careful re-enrollment (8/10 frames offline), and 0/5 different-finger attempts were accepted. Also verified end-to-end through an isolated `fprintd`. Not upstream.**
+**Status: Partial - open community driver (not upstream); enroll completes (20/20), live verify matched 7/8 scored attempts after a careful re-enrollment (8/10 frames offline), and 0/5 different-finger attempts were accepted. SDDM login and Plasma 5.27 lock-screen unlock were verified on the S5602ZA; the matcher is still experimental.**
 
 FocalTech **FT9366** fingerprint sensor behind a **Realtek RTS5811** USB
 bridge, sold as:
@@ -109,6 +109,10 @@ sudo pkill -x fprintd
 The daemon talks to the system D-Bus, so PolicyKit applies as usual; only the
 libfprint library and the print storage are redirected.
 
+On Debian 12 with Plasma 5.27, the full tested sequence - system-wide install,
+SDDM fingerprint login, Plasma lock-screen unlock, and revert - is documented in
+[DEBIAN12-PLASMA5.md](DEBIAN12-PLASMA5.md).
+
 For a real installation, build **without** `-Ddrivers=ft9366`: the default
 build keeps every upstream driver in the resulting libfprint, so other
 fingerprint readers on the machine are not dropped.
@@ -151,15 +155,29 @@ building, or use a fork that already carries them.
   through the normal System Settings UI. This exercises the same
   `application -> D-Bus -> fprintd -> libfprint -> sensor` path a desktop would
   use, without installing anything system-wide.
+- System-wide install on Debian 12: the fork replaced
+  `/usr/lib/x86_64-linux-gnu/libfprint-2.so.2.0.0` (the original was backed up),
+  `libfprint-2-2` was pinned with `apt-mark hold`, and the system `fprintd`
+  completed enrollment (`enroll-completed`) and verification (`verify-match`).
+  SDDM login with an empty password plus fingerprint was verified after a
+  reboot; `pamtester sddm "$USER" authenticate` also succeeded and the password
+  fallback kept working.
+- Plasma 5.27 lock screen: `kscreenlocker` authenticates against the PAM service
+  `kde`, which Debian 12 does not ship. Adding `/etc/pam.d/kde` with the same
+  password-first/fingerprint stack made a real locked session unlock with an
+  empty Enter plus the enrolled finger. Details and revert steps are in
+  [DEBIAN12-PLASMA5.md](DEBIAN12-PLASMA5.md).
 - The gap-map previously recorded `2808:a658` in an **ASUS VivoBook K6500ZC**;
   that model is kept in `MODELS`, but only the S5602ZA above was tested here.
 
 ## Caveats
 
-- Only **enroll and verify** were exercised (example tools and the isolated
-  `fprintd`). PAM integration (login, lock screen, `sudo`) was **not** tested on
-  this unit; keep a password fallback and add it as `sufficient`, never
-  `required`.
+- PAM was tested only on Debian 12 + Plasma 5.27/SDDM: **SDDM login** and
+  **Plasma lock-screen unlock** work with an empty password plus the enrolled
+  finger. `sudo` with the fingerprint and other desktops were **not** tested.
+  Keep a password fallback and add `pam_fprintd` as `sufficient`, never
+  `required`. Plasma 5.27 has no fingerprint UI: the trigger is Enter on an
+  empty password field, and KWallet still needs the password.
 - The matcher is experimental. Expect false rejects, and enroll with the finger
   in the position and orientation you will actually use.
 - The 0/5 impostor result is a small sample, not a security guarantee. Do not
